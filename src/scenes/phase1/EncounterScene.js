@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, SCENE_KEYS } from '../../config/constants.js';
 import enemies from '../../data/enemies.json';
 import QuizOverlay from '../overlays/QuizOverlay.js';
+import SFX from '../../systems/SoundSystem.js';
 
 const PLAYER_MAX_HP = 50;
 const ATTACK_DMG = 8;
@@ -42,15 +43,15 @@ export default class EncounterScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.enemyHp = new HpBar(this, GAME_WIDTH * 0.55, GAME_HEIGHT * 0.20, 240, 12, this.enemy.maxHp);
 
-    this.playerSprite = this.add.sprite(GAME_WIDTH * 0.27, GAME_HEIGHT * 0.58, 'hanuman-placeholder')
+    this.playerSprite = this.add.sprite(GAME_WIDTH * 0.27, GAME_HEIGHT * 0.52, 'hanuman-placeholder')
       .setScale(2.6);
-    this.add.text(GAME_WIDTH * 0.27, GAME_HEIGHT * 0.74, 'Hanuman', {
+    this.add.text(GAME_WIDTH * 0.27, GAME_HEIGHT * 0.64, 'Hanuman', {
       fontFamily: 'serif', fontSize: '20px', color: '#ff8a3d',
     }).setOrigin(0.5);
-    this.playerHp = new HpBar(this, GAME_WIDTH * 0.13, GAME_HEIGHT * 0.78, 240, 12, PLAYER_MAX_HP);
+    this.playerHp = new HpBar(this, GAME_WIDTH * 0.13, GAME_HEIGHT * 0.68, 240, 12, PLAYER_MAX_HP);
 
     const panelY = GAME_HEIGHT - 90;
-    this.add.rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - 16, 160, 0x1a1428, 0.95)
+    this.add.rectangle(GAME_WIDTH / 2, panelY, GAME_WIDTH - 16, 160, 0x1a1428)
       .setStrokeStyle(2, COLORS.gold);
 
     this.statusText = this.add.text(28, panelY - 64, '', {
@@ -127,9 +128,9 @@ export default class EncounterScene extends Phaser.Scene {
 
     if (action.enabled) {
       bg.setInteractive({ useHandCursor: true });
-      bg.on('pointerover', () => { if (!this.busy) bg.setFillStyle(COLORS.panel); });
+      bg.on('pointerover', () => { if (!this.busy) { SFX.uiHover(); bg.setFillStyle(COLORS.panel); } });
       bg.on('pointerout', () => bg.setFillStyle(COLORS.bg));
-      bg.on('pointerdown', () => this.tryAction(action.key));
+      bg.on('pointerdown', () => { SFX.uiClick(); this.tryAction(action.key); });
     }
 
     return { bg, text, action };
@@ -204,6 +205,7 @@ export default class EncounterScene extends Phaser.Scene {
       }
     } else if (key === 'flee') {
       if (Math.random() < FLEE_SUCCESS_RATE) {
+        SFX.flee();
         await this.setStatusAndWait('Hanuman slips away into the alley.', 700);
         return this.endBattle({ result: 'flee' });
       }
@@ -223,6 +225,7 @@ export default class EncounterScene extends Phaser.Scene {
   }
 
   async dealDamageToEnemy(amount) {
+    SFX.attackHit();
     this.enemyHpVal = Math.max(0, this.enemyHpVal - amount);
     this.enemyHp.set(this.enemyHpVal);
     this.flashAndShake(this.enemySprite, 0xff5555);
@@ -230,6 +233,7 @@ export default class EncounterScene extends Phaser.Scene {
   }
 
   async dealDamageToPlayer(amount) {
+    SFX.playerHit();
     this.playerHpVal = Math.max(0, this.playerHpVal - amount);
     this.playerHp.set(this.playerHpVal);
     this.flashAndShake(this.playerSprite, 0xff5555);
@@ -243,12 +247,14 @@ export default class EncounterScene extends Phaser.Scene {
 
   async handleVictory() {
     this.ended = true;
+    SFX.battleVictory();
     await this.setStatusAndWait(this.enemy.defeatLine || `${this.enemy.name} is defeated!`, 1200);
     this.endBattle({ result: 'win' });
   }
 
   async handleDefeat() {
     this.ended = true;
+    SFX.battleDefeat();
     await this.setStatusAndWait(this.enemy.victoryLine || `${this.enemy.name} stands triumphant.`, 1200);
     this.endBattle({ result: 'lose' });
   }

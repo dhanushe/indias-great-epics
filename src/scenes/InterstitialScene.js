@@ -65,21 +65,19 @@ export default class InterstitialScene extends Phaser.Scene {
       }).setOrigin(0.5);
     }
 
-    this.makeButton(cx, GAME_HEIGHT / 2 + 130, buttonLabel, () => {
+    const advance = () => {
+      if (this.transitioning) return;
+      this.transitioning = true;
       this.cameras.main.fadeOut(380, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {
         if (this.config.nextSceneKey) this.scene.start(this.config.nextSceneKey);
         else this.scene.start(SCENE_KEYS.MAIN_MENU);
       });
-    });
+    };
 
-    this.input.keyboard.once('keydown-ENTER', () => {
-      this.cameras.main.fadeOut(380, 0, 0, 0);
-      this.cameras.main.once('camerafadeoutcomplete', () => {
-        if (this.config.nextSceneKey) this.scene.start(this.config.nextSceneKey);
-        else this.scene.start(SCENE_KEYS.MAIN_MENU);
-      });
-    });
+    this.transitioning = false;
+    this.makeButton(cx, GAME_HEIGHT / 2 + 130, buttonLabel, advance);
+    this.input.keyboard.once('keydown-ENTER', advance);
 
     this.add.text(cx, GAME_HEIGHT - 26, 'Click the button or press Enter', {
       fontFamily: 'sans-serif', fontSize: '11px', color: '#7a6f5a',
@@ -99,7 +97,13 @@ export default class InterstitialScene extends Phaser.Scene {
     }).setOrigin(0.5);
     bg.on('pointerover', () => bg.setFillStyle(COLORS.goldDark));
     bg.on('pointerout', () => bg.setFillStyle(COLORS.panel));
-    bg.on('pointerdown', onClick);
+    let fired = false;
+    bg.on('pointerdown', () => {
+      if (fired) return;
+      fired = true;
+      bg.disableInteractive();
+      onClick();
+    });
     return { bg, text };
   }
 }

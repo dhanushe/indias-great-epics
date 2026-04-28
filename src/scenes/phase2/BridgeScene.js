@@ -3,6 +3,7 @@ import { GAME_WIDTH, GAME_HEIGHT, COLORS, SCENE_KEYS } from '../../config/consta
 import QuizOverlay from '../overlays/QuizOverlay.js';
 import DialogBox from '../../ui/DialogBox.js';
 import { SaveSystem } from '../../systems/SaveSystem.js';
+import SFX from '../../systems/SoundSystem.js';
 
 const TOTAL_ROCKS = 12;
 const SUPPLY_SLOT_COUNT = 4;
@@ -39,6 +40,7 @@ export default class BridgeScene extends Phaser.Scene {
 
     this.input.on('dragstart', (_pointer, obj) => {
       if (!obj.getData || !obj.getData('isSupplyRock')) return;
+      SFX.rockPickup();
       this.draggingActive = true;
       this.tweens.add({ targets: obj, scale: 1.18, duration: 110 });
       obj.setDepth(50);
@@ -195,6 +197,7 @@ export default class BridgeScene extends Phaser.Scene {
 
   afterRockPlaced() {
     this.rocksPlaced += 1;
+    SFX.rockPlace();
     SaveSystem.save({ ...SaveSystem.load(), phase2: { segmentsCompleted: this.rocksPlaced } });
     this.updateHud();
 
@@ -232,10 +235,8 @@ export default class BridgeScene extends Phaser.Scene {
       await this.dialog.show('The vanaras cheer and roll two more boulders into the surf!', {
         speaker: 'Nala', hint: 'click to continue',
       });
-      this.dialog.bg.setInteractive({ useHandCursor: true });
-      this.dialog.bg.once('pointerdown', () => {
+      this.input.once('pointerdown', () => {
         this.dialog.hide();
-        this.dialog.bg.disableInteractive();
         this.autoPlaceRocks(2);
       });
     } else if (result) {
@@ -245,11 +246,7 @@ export default class BridgeScene extends Phaser.Scene {
       await this.dialog.show(`The vanaras shake their heads. ${correctText} Keep going.`, {
         speaker: 'Nala', hint: 'click to continue',
       });
-      this.dialog.bg.setInteractive({ useHandCursor: true });
-      this.dialog.bg.once('pointerdown', () => {
-        this.dialog.hide();
-        this.dialog.bg.disableInteractive();
-      });
+      this.input.once('pointerdown', () => this.dialog.hide());
     }
   }
 
@@ -294,16 +291,13 @@ export default class BridgeScene extends Phaser.Scene {
       'Nala: Drag the rocks onto the ocean — the bridge must reach Lanka. Every few stones, a vanara will test your knowledge of the Ramayana.',
       { speaker: 'Nala (Vanara Architect)', hint: 'click to begin' }
     );
-    this.dialog.bg.setInteractive({ useHandCursor: true });
-    this.dialog.bg.once('pointerdown', () => {
-      this.dialog.hide();
-      this.dialog.bg.disableInteractive();
-    });
+    this.input.once('pointerdown', () => this.dialog.hide());
   }
 
   async completePhase() {
     if (this.completed) return;
     this.completed = true;
+    SFX.bridgeComplete();
 
     for (const r of this.supply) r.destroy();
     this.supply = [];
@@ -312,10 +306,8 @@ export default class BridgeScene extends Phaser.Scene {
       'The bridge is complete! The vanara army surges across the Setu toward Lanka — the war begins.',
       { speaker: 'Narrator', charsPerSec: 36 }
     );
-    this.dialog.bg.setInteractive({ useHandCursor: true });
-    this.dialog.bg.once('pointerdown', () => {
+    this.input.once('pointerdown', () => {
       this.dialog.hide();
-      this.dialog.bg.disableInteractive();
       SaveSystem.setPhase(3);
       this.cameras.main.fadeOut(500, 0, 0, 0);
       this.cameras.main.once('camerafadeoutcomplete', () => {

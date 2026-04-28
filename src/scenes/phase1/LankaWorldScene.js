@@ -15,6 +15,7 @@ import DialogBox from '../../ui/DialogBox.js';
 import EncounterScene from './EncounterScene.js';
 import QuizOverlay from '../overlays/QuizOverlay.js';
 import { SaveSystem } from '../../systems/SaveSystem.js';
+import SFX from '../../systems/SoundSystem.js';
 
 const SPOTTED_FREEZE_MS = 350;
 
@@ -185,6 +186,7 @@ export default class LankaWorldScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
     npc.body.setVelocity(0, 0);
     this.cameras.main.shake(160, 0.004);
+    SFX.npcAlert();
 
     const result = await EncounterScene.show(this, {
       enemyKey: npc.enemyKey,
@@ -200,6 +202,7 @@ export default class LankaWorldScene extends Phaser.Scene {
     this.encounterActive = true;
     this.player.body.setVelocity(0, 0);
     this.cameras.main.shake(160, 0.004);
+    SFX.npcAlert();
 
     const result = await EncounterScene.show(this, {
       enemyKey: triggerData.enemyKey,
@@ -295,6 +298,7 @@ export default class LankaWorldScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
 
     this.markSitaFound();
+    SFX.reachSita();
 
     await this.showDialogAndWait(
       'Devi Sita! Lord Rama sent me. Take this ring as proof — and have hope. The vanara army marches for Lanka. Now I must return and lead them across the sea.',

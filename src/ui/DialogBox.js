@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS } from '../config/constants.js';
+import SFX from '../systems/SoundSystem.js';
 
 const BOX_HEIGHT = 96;
 const SIDE_MARGIN = 16;
@@ -63,6 +64,7 @@ export default class DialogBox extends Phaser.GameObjects.Container {
         loop: true,
         callback: () => {
           this.charIndex += 1;
+          if (this.charIndex % 4 === 0) SFX.dialogTick();
           this.text.setText(this.fullText.substring(0, this.charIndex));
           if (this.charIndex >= this.fullText.length) {
             this.timer.remove();

@@ -20,6 +20,14 @@ export default class Ravana {
     this.sprite.body.setSize(72, 80).setOffset(4, 8);
     this.sprite.setData('owner', this);
 
+    // Restore sprite visibility every time the parent scene resumes after a quiz pause.
+    scene.events.on('resume', () => {
+      if (this.sprite && this.sprite.active) {
+        this.sprite.clearTint();
+        this.sprite.setVisible(true).setAlpha(1);
+      }
+    });
+
     this.heads = [];
     const startX = x - ((HEAD_COUNT - 1) / 2) * HEAD_SPACING;
     for (let i = 0; i < HEAD_COUNT; i += 1) {
@@ -56,10 +64,10 @@ export default class Ravana {
     if (!this.isVulnerable()) return;
     this.currentHeadHp = Math.max(0, this.currentHeadHp - amount);
 
-    // Brief hit flash. Use a delayedCall (not a tween) so a scene pause from
-    // the quiz overlay can't leave the sprite stuck in tintFill mode.
+    // Brief hit flash — setTint (not setTintFill) so the texture stays visible
+    // and clearTint() is guaranteed to restore it on all Phaser versions.
     this.sprite.setVisible(true).setAlpha(1);
-    this.sprite.setTintFill(0xff5555);
+    this.sprite.setTint(0xff8888);
     if (this.tintResetEvent) this.tintResetEvent.remove();
     this.tintResetEvent = this.scene.time.delayedCall(90, () => {
       if (this.sprite && this.sprite.active) this.sprite.clearTint();

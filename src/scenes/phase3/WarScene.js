@@ -4,6 +4,7 @@ import QuizOverlay from '../overlays/QuizOverlay.js';
 import DialogBox from '../../ui/DialogBox.js';
 import Ravana from '../../entities/Ravana.js';
 import { SaveSystem } from '../../systems/SaveSystem.js';
+import SFX from '../../systems/SoundSystem.js';
 
 const PLAYER_SPEED = 200;
 const PLAYER_MAX_HP = 100;
@@ -18,6 +19,9 @@ const ASURA_SPEED = 75;
 const ASURA_DAMAGE = 8;
 const PLAYER_INVULN_MS = 700;
 const MAX_ASURAS_ON_SCREEN = 8;
+const SANJIVANI_HP = 25;
+const SANJIVANI_INTERVAL_MS = 9000;
+const MAX_SANJIVANI = 3;
 
 export default class WarScene extends Phaser.Scene {
   constructor() {
@@ -40,12 +44,15 @@ export default class WarScene extends Phaser.Scene {
 
     this.arrows = this.physics.add.group();
     this.asuras = this.physics.add.group();
+    this.herbs = this.physics.add.group();
 
     this.ravana = new Ravana(this, GAME_WIDTH / 2, 170);
 
     this.physics.add.overlap(this.arrows, this.asuras, this.onArrowHitAsura, null, this);
-    this.physics.add.overlap(this.arrows, this.ravana.sprite, this.onArrowHitRavana, null, this);
+    // Arrow→Ravana hits are checked manually in update() — physics.add.overlap with
+    // a staticSprite body becomes unreliable after the first callback fires in Phaser 3.
     this.physics.add.overlap(this.player, this.asuras, this.onPlayerTouchedAsura, null, this);
+    this.physics.add.overlap(this.player, this.herbs, this.onPickupHerb, null, this);
 
     this.cursors = this.input.keyboard.createCursorKeys();
     this.wasd = this.input.keyboard.addKeys({
@@ -64,9 +71,11 @@ export default class WarScene extends Phaser.Scene {
 
     this.lastFireTime = 0;
     this.lastSpawnTime = 0;
+    this.lastHerbTime = -SANJIVANI_INTERVAL_MS;
     this.gameOver = false;
     this.victory = false;
     this.quizActive = false;
+    this.introActive = true; // blocks update until intro dialog dismissed
 
     this.showIntroDialog();
   }
@@ -127,18 +136,29 @@ export default class WarScene extends Phaser.Scene {
     this.physics.pause();
     this.dialog.show(
       'Lakshmana: Brother — Ravana\'s ten heads grow back when cut. Knowledge alone, the Brahmastra of the mind, can keep them down.',
-      { speaker: 'Lakshmana', hint: 'click to charge!' }
+      { speaker: 'Lakshmana', hint: 'click or press SPACE to charge!' }
     );
-    this.dialog.bg.setInteractive({ useHandCursor: true });
-    this.dialog.bg.once('pointerdown', () => {
+
+    const dismiss = () => {
+      if (!this.introActive) return;
+      this.introActive = false;
       this.dialog.hide();
-      this.dialog.bg.disableInteractive();
       this.physics.resume();
-    });
+      // Reset fire/spawn timers so nothing triggers instantly on resume.
+      this.lastFireTime = this.time.now;
+      this.lastSpawnTime = this.time.now;
+      this.input.off('pointerdown', dismiss);
+      this.input.keyboard.off('keydown-SPACE', dismiss);
+      this.input.keyboard.off('keydown-ENTER', dismiss);
+    };
+
+    this.input.on('pointerdown', dismiss);
+    this.input.keyboard.on('keydown-SPACE', dismiss);
+    this.input.keyboard.on('keydown-ENTER', dismiss);
   }
 
   update(time) {
-    if (this.gameOver || this.quizActive) {
+    if (this.gameOver || this.quizActive || this.introActive) {
       this.player.body.setVelocity(0, 0);
       return;
     }
@@ -154,6 +174,13 @@ export default class WarScene extends Phaser.Scene {
       this.spawnAsura();
       this.lastSpawnTime = time;
     }
+
+    if (time - this.lastHerbTime > SANJIVANI_INTERVAL_MS && this.herbs.countActive(true) < MAX_SANJIVANI) {
+      this.spawnHerb();
+      this.lastHerbTime = time;
+    }
+
+    this.checkArrowHitsRavana();
 
     this.asuras.children.iterate((asura) => {
       if (!asura || !asura.active) return;
@@ -185,6 +212,7 @@ export default class WarScene extends Phaser.Scene {
   fireArrow() {
     const target = this.findNearestTarget();
     if (!target) return;
+    SFX.arrowFire();
     const angle = Phaser.Math.Angle.Between(this.player.x, this.player.y, target.x, target.y);
     const arrow = this.physics.add.sprite(this.player.x, this.player.y, 'arrow');
     arrow.setRotation(angle);
@@ -227,26 +255,79 @@ export default class WarScene extends Phaser.Scene {
     arrow.destroy();
     const newHp = (asura.getData('hp') || ASURA_HP) - ARROW_DAMAGE_ASURA;
     if (newHp <= 0) {
+      SFX.asuraDeath();
       this.cameras.main.shake(60, 0.0015);
       const burst = this.add.circle(asura.x, asura.y, 4, 0xf5c14e, 0.85);
       this.tweens.add({ targets: burst, radius: 22, alpha: 0, duration: 280, onComplete: () => burst.destroy() });
       asura.destroy();
     } else {
+      SFX.arrowHit();
       asura.setData('hp', newHp);
       asura.setTintFill(0xffffff);
       this.time.delayedCall(60, () => asura && asura.active && asura.clearTint());
     }
   }
 
-  onArrowHitRavana(arrow, _ravanaSprite) {
-    if (!this.ravana.isVulnerable()) return;
-    arrow.destroy();
-    this.ravana.takeDamage(ARROW_DAMAGE_RAVANA, (cutHead) => this.onHeadCut(cutHead));
+  // Manual AABB check called every update — bypasses static-body overlap quirks.
+  checkArrowHitsRavana() {
+    if (!this.ravana || !this.ravana.isVulnerable() || this.quizActive) return;
+    const rx = this.ravana.sprite.x;
+    const ry = this.ravana.sprite.y;
+    // Hitbox matches the original static body (72×80 with offset 4,8 → centred at sprite origin).
+    const hw = 40; // half-width tolerance
+    const hh = 44; // half-height tolerance
+    this.arrows.children.iterate((arrow) => {
+      if (!arrow || !arrow.active) return;
+      if (Math.abs(arrow.x - rx) < hw && Math.abs(arrow.y - ry) < hh) {
+        arrow.destroy();
+        SFX.arrowHit();
+        this.ravana.takeDamage(ARROW_DAMAGE_RAVANA, (cutHead) => this.onHeadCut(cutHead));
+      }
+    });
+  }
+
+  spawnHerb() {
+    const margin = 90;
+    const x = margin + Math.random() * (GAME_WIDTH - margin * 2);
+    const y = 260 + Math.random() * (GAME_HEIGHT - 360);
+    const herb = this.physics.add.sprite(x, y, 'sanjivani').setDepth(8);
+    herb.body.setSize(22, 22);
+    this.herbs.add(herb);
+    herb.setAlpha(0).setScale(0.4);
+    this.tweens.add({ targets: herb, alpha: 1, scale: 1, duration: 450, ease: 'Back.out' });
+    this.tweens.add({
+      targets: herb, scale: { from: 0.88, to: 1.12 },
+      yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut',
+    });
+    const label = this.add.text(x, y - 20, 'Sanjivani', {
+      fontFamily: 'serif', fontSize: '10px', color: '#6cd06b',
+    }).setOrigin(0.5).setDepth(9).setAlpha(0.85);
+    herb.setData('label', label);
+  }
+
+  onPickupHerb(_player, herb) {
+    const label = herb.getData('label');
+    if (label) label.destroy();
+    herb.destroy();
+    const healed = Math.min(SANJIVANI_HP, PLAYER_MAX_HP - this.playerHp);
+    this.playerHp = Math.min(PLAYER_MAX_HP, this.playerHp + SANJIVANI_HP);
+    this.updateHud();
+    SFX.reachSita();
+    const txt = this.add.text(this.player.x, this.player.y - 24, `+${healed} HP`, {
+      fontFamily: 'serif', fontSize: '20px', color: '#6cd06b', fontStyle: 'bold',
+      stroke: '#000000', strokeThickness: 3,
+    }).setOrigin(0.5).setDepth(300);
+    this.tweens.add({
+      targets: txt, y: this.player.y - 80, alpha: 0,
+      duration: 1200, ease: 'Sine.out',
+      onComplete: () => txt.destroy(),
+    });
   }
 
   async onHeadCut(head) {
     if (this.victory || this.quizActive) return;
     this.quizActive = true;
+    SFX.ravanaHeadCut();
     this.cameras.main.flash(180, 200, 60, 60);
 
     // QuizOverlay.show() pauses the whole scene; no need to also pause physics
@@ -274,6 +355,7 @@ export default class WarScene extends Phaser.Scene {
     this.playerHp = Math.max(0, this.playerHp - ASURA_DAMAGE);
 
     asura.body.setVelocity((asura.x - this.player.x) * 4, (asura.y - this.player.y) * 4);
+    SFX.playerHit();
     this.player.setTintFill(0xff5555);
     this.cameras.main.shake(80, 0.004);
     this.time.delayedCall(160, () => this.player && this.player.clearTint());
@@ -289,6 +371,7 @@ export default class WarScene extends Phaser.Scene {
     this.physics.pause();
     SaveSystem.setPhase(4);
 
+    SFX.warVictory();
     this.cameras.main.flash(500, 245, 200, 80);
     this.cameras.main.fadeOut(900, 0, 0, 0);
     this.cameras.main.once('camerafadeoutcomplete', () => {
@@ -308,6 +391,7 @@ export default class WarScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.gameOver = true;
     this.physics.pause();
+    SFX.warDefeat();
     this.cameras.main.shake(280, 0.012);
 
     const overlay = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, 200, 0x000000, 0.85)

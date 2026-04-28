@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, SCENE_KEYS } from '../../config/constants.js';
 import { QuizSystem } from '../../systems/QuizSystem.js';
 import { SaveSystem } from '../../systems/SaveSystem.js';
+import SFX from '../../systems/SoundSystem.js';
 
 const PANEL_W = 720;
 const PANEL_H = 460;
@@ -94,7 +95,7 @@ export default class QuizOverlay extends Phaser.Scene {
       fontFamily: 'serif', fontSize: '17px', color: '#f5e9c8',
     }).setOrigin(0, 0.5);
 
-    bg.on('pointerover', () => { if (!this.locked) bg.setFillStyle(COLORS.panel); });
+    bg.on('pointerover', () => { if (!this.locked) { SFX.uiHover(); bg.setFillStyle(COLORS.panel); } });
     bg.on('pointerout', () => { if (!this.locked) bg.setFillStyle(COLORS.bg); });
     bg.on('pointerdown', () => this.choose(index));
 
@@ -115,6 +116,8 @@ export default class QuizOverlay extends Phaser.Scene {
       wrongBtn.bg.setFillStyle(0x5a1a1a);
       wrongBtn.bg.setStrokeStyle(2, 0xff6b6b);
     }
+
+    if (correct) SFX.quizCorrect(); else SFX.quizWrong();
 
     SaveSystem.markQuizSeen(this.question.id, correct);
 

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT, COLORS, SCENE_KEYS } from '../config/constants.js';
 import { SaveSystem } from '../systems/SaveSystem.js';
+import SFX from '../systems/SoundSystem.js';
 
 export default class MainMenuScene extends Phaser.Scene {
   constructor() {
@@ -60,7 +61,7 @@ export default class MainMenuScene extends Phaser.Scene {
   }
 
   makeButton(x, y, label, onClick, opts = {}) {
-    const w = 280;
+    const w = opts.w || 280;
     const h = 44;
     const baseFill = opts.danger ? 0x4a1a1a : COLORS.panel;
     const hoverFill = opts.danger ? 0x6b2424 : COLORS.goldDark;
@@ -76,9 +77,9 @@ export default class MainMenuScene extends Phaser.Scene {
 
     if (!opts.disabled) {
       bg.setInteractive({ useHandCursor: true });
-      bg.on('pointerover', () => bg.setFillStyle(hoverFill));
+      bg.on('pointerover', () => { SFX.uiHover(); bg.setFillStyle(hoverFill); });
       bg.on('pointerout', () => bg.setFillStyle(baseFill));
-      bg.on('pointerdown', onClick);
+      bg.on('pointerdown', () => { SFX.uiClick(); onClick(); });
     }
 
     return { bg, text };
@@ -115,14 +116,14 @@ export default class MainMenuScene extends Phaser.Scene {
   }
 
   showConfirm(message, onYes) {
-    const overlay = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.85)
-      .setInteractive();
-    const panel = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, 480, 200, COLORS.panel)
-      .setStrokeStyle(2, COLORS.gold);
-    const text = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 30, message, {
+    const overlay = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.92)
+      .setInteractive().setDepth(200);
+    const panel = this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, 460, 220, COLORS.panel)
+      .setStrokeStyle(2, COLORS.gold).setDepth(210);
+    const text = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 45, message, {
       fontFamily: 'serif', fontSize: '18px', color: '#f5e9c8', align: 'center',
-      wordWrap: { width: 440 },
-    }).setOrigin(0.5);
+      wordWrap: { width: 420 },
+    }).setOrigin(0.5).setDepth(220);
 
     const cleanup = () => {
       overlay.destroy(); panel.destroy(); text.destroy();
@@ -130,15 +131,13 @@ export default class MainMenuScene extends Phaser.Scene {
       noBtn.bg.destroy(); noBtn.text.destroy();
     };
 
-    const yesBtn = this.makeButton(GAME_WIDTH / 2 - 80, GAME_HEIGHT / 2 + 40, 'Yes', () => {
+    const yesBtn = this.makeButton(GAME_WIDTH / 2 - 115, GAME_HEIGHT / 2 + 60, 'Yes', () => {
       cleanup();
       onYes();
-    }, { danger: true });
-    const noBtn = this.makeButton(GAME_WIDTH / 2 + 80, GAME_HEIGHT / 2 + 40, 'No', cleanup);
+    }, { danger: true, w: 160 });
+    const noBtn = this.makeButton(GAME_WIDTH / 2 + 115, GAME_HEIGHT / 2 + 60, 'No', cleanup, { w: 160 });
 
-    // Make the confirm buttons render above the overlay.
-    [yesBtn.bg, yesBtn.text, noBtn.bg, noBtn.text].forEach((o) => o.setDepth(100));
-    panel.setDepth(50); text.setDepth(50);
+    [yesBtn.bg, yesBtn.text, noBtn.bg, noBtn.text].forEach((o) => o.setDepth(230));
   }
 
   showCredits() {

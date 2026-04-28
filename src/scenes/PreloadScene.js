@@ -129,17 +129,42 @@ export default class PreloadScene extends Phaser.Scene {
     asura.generateTexture('asura', 28, 28);
     asura.destroy();
 
-    // Ravana — large dark-purple body with a gold ten-head crown band.
+    // Sanjivani herb — the magical healing herb Hanuman brought from the Himalayas.
+    const sanjivani = this.make.graphics({ x: 0, y: 0, add: false });
+    sanjivani.fillStyle(0x0f4a22, 1); sanjivani.fillCircle(13, 13, 13);
+    sanjivani.fillStyle(0x1a8a40, 1); sanjivani.fillCircle(13, 13, 9);
+    sanjivani.fillStyle(0x3ddb72, 1);
+    sanjivani.fillCircle(13, 5, 4);
+    sanjivani.fillCircle(5, 13, 4);
+    sanjivani.fillCircle(21, 13, 4);
+    sanjivani.fillCircle(13, 21, 4);
+    sanjivani.fillStyle(0xf5c14e, 1); sanjivani.fillCircle(13, 13, 3);
+    sanjivani.lineStyle(1, 0x6cd06b, 0.8); sanjivani.strokeCircle(13, 13, 12);
+    sanjivani.generateTexture('sanjivani', 26, 26);
+    sanjivani.destroy();
+
+    // Ravana — high-contrast teal/gold body so it reads clearly on the dark red background.
     const ravana = this.make.graphics({ x: 0, y: 0, add: false });
-    ravana.fillStyle(0x2a0a3a, 1); ravana.fillRect(0, 0, 80, 96);
-    ravana.fillStyle(0x4a1a5a, 1); ravana.fillRect(8, 16, 64, 60);
+    // Outer glow border
+    ravana.fillStyle(0xf5c14e, 1); ravana.fillRect(0, 0, 80, 96);
+    // Body — bright teal so it pops against the dark-red battlefield
+    ravana.fillStyle(0x1a5a6a, 1); ravana.fillRect(3, 3, 74, 90);
+    ravana.fillStyle(0x2a8a9a, 1); ravana.fillRect(8, 16, 64, 58);
+    // Gold crown band
     ravana.fillStyle(0xb8862c, 1); ravana.fillRect(4, 6, 72, 12);
+    // Ten golden crown spikes
     ravana.fillStyle(0xf5c14e, 1);
     for (let i = 0; i < 10; i += 1) ravana.fillRect(8 + i * 7, 2, 4, 8);
-    ravana.fillStyle(0xff5555, 1);
-    ravana.fillCircle(28, 40, 4); ravana.fillCircle(52, 40, 4);
-    ravana.fillStyle(0x000000, 1); ravana.fillRect(32, 60, 16, 4);
-    ravana.lineStyle(2, 0x000000, 0.6); ravana.strokeRect(0, 0, 80, 96);
+    // Bright red eyes
+    ravana.fillStyle(0xff3333, 1);
+    ravana.fillCircle(27, 38, 5); ravana.fillCircle(53, 38, 5);
+    ravana.fillStyle(0xffff00, 1);
+    ravana.fillCircle(27, 38, 2); ravana.fillCircle(53, 38, 2);
+    // Mouth
+    ravana.fillStyle(0x000000, 1); ravana.fillRect(30, 58, 20, 5);
+    ravana.fillStyle(0xff5555, 1); ravana.fillRect(31, 59, 18, 3);
+    // Outline
+    ravana.lineStyle(2, 0xf5c14e, 1); ravana.strokeRect(0, 0, 80, 96);
     ravana.generateTexture('ravana', 80, 96);
     ravana.destroy();
   }
