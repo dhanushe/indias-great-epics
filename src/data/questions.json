@@ -1,0 +1,272 @@
+[
+  {
+    "id": "q01",
+    "question": "Who composed the original Sanskrit Ramayana?",
+    "options": ["Valmiki", "Vyasa", "Tulsidas", "Kalidasa"],
+    "answerIndex": 0,
+    "difficulty": "easy",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q02",
+    "question": "In which kingdom was Rama born?",
+    "options": ["Mithila", "Ayodhya", "Kishkindha", "Lanka"],
+    "answerIndex": 1,
+    "difficulty": "easy",
+    "topic": "geography",
+    "phase": "any"
+  },
+  {
+    "id": "q03",
+    "question": "Who was the father of Rama?",
+    "options": ["Janaka", "Dasharatha", "Vishvamitra", "Vasishtha"],
+    "answerIndex": 1,
+    "difficulty": "easy",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q04",
+    "question": "How many sons did King Dasharatha have?",
+    "options": ["Two", "Three", "Four", "Five"],
+    "answerIndex": 2,
+    "difficulty": "easy",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q05",
+    "question": "Which sage took young Rama and Lakshmana to defeat the rakshasi Tataka?",
+    "options": ["Vasishtha", "Agastya", "Vishvamitra", "Bharadwaja"],
+    "answerIndex": 2,
+    "difficulty": "medium",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q06",
+    "question": "Whose bow did Rama break to win Sita's hand at her swayamvara?",
+    "options": ["Vishnu's", "Brahma's", "Indra's", "Shiva's"],
+    "answerIndex": 3,
+    "difficulty": "medium",
+    "topic": "events",
+    "phase": "any"
+  },
+  {
+    "id": "q07",
+    "question": "Sita's father, Janaka, was the king of which land?",
+    "options": ["Videha (Mithila)", "Magadha", "Kosala", "Anga"],
+    "answerIndex": 0,
+    "difficulty": "medium",
+    "topic": "geography",
+    "phase": "any"
+  },
+  {
+    "id": "q08",
+    "question": "Which queen demanded that Rama be sent into exile?",
+    "options": ["Kausalya", "Sumitra", "Kaikeyi", "Mandavi"],
+    "answerIndex": 2,
+    "difficulty": "easy",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q09",
+    "question": "How many years was Rama exiled to the forest?",
+    "options": ["7", "12", "14", "16"],
+    "answerIndex": 2,
+    "difficulty": "easy",
+    "topic": "events",
+    "phase": "any"
+  },
+  {
+    "id": "q10",
+    "question": "Bharata placed which item on the throne to symbolize Rama's rule during the exile?",
+    "options": ["His crown", "His sandals (paduka)", "His bow", "His ring"],
+    "answerIndex": 1,
+    "difficulty": "medium",
+    "topic": "events",
+    "phase": "any"
+  },
+  {
+    "id": "q11",
+    "question": "Surpanakha, the rakshasi who proposed to Rama, was whose sister?",
+    "options": ["Indrajit's", "Ravana's", "Kumbhakarna's", "Maricha's"],
+    "answerIndex": 1,
+    "difficulty": "medium",
+    "topic": "relationships",
+    "phase": 1
+  },
+  {
+    "id": "q12",
+    "question": "Who killed the rakshasas Khara and Dushana in Janasthana?",
+    "options": ["Lakshmana", "Hanuman", "Rama", "Sugriva"],
+    "answerIndex": 2,
+    "difficulty": "hard",
+    "topic": "events",
+    "phase": 1
+  },
+  {
+    "id": "q13",
+    "question": "What animal did Maricha take the form of to lure Rama away from Sita?",
+    "options": ["A white horse", "A golden deer", "A blue peacock", "A black swan"],
+    "answerIndex": 1,
+    "difficulty": "easy",
+    "topic": "events",
+    "phase": "any"
+  },
+  {
+    "id": "q14",
+    "question": "Which bird tried to stop Ravana from abducting Sita?",
+    "options": ["Garuda", "Sampati", "Jatayu", "Kakabhushundi"],
+    "answerIndex": 2,
+    "difficulty": "medium",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q15",
+    "question": "Sugriva's elder brother, whom Rama killed, was named:",
+    "options": ["Vali", "Hanuman", "Angada", "Jambavan"],
+    "answerIndex": 0,
+    "difficulty": "medium",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q16",
+    "question": "Hanuman is the son of which deity?",
+    "options": ["Agni", "Indra", "Vayu", "Varuna"],
+    "answerIndex": 2,
+    "difficulty": "easy",
+    "topic": "characters",
+    "phase": "any"
+  },
+  {
+    "id": "q17",
+    "question": "What proof of Sita did Hanuman bring back from Lanka to Rama?",
+    "options": ["A lock of her hair", "Her crown jewel (chudamani)", "Her shawl", "A handwritten letter"],
+    "answerIndex": 1,
+    "difficulty": "hard",
+    "topic": "events",
+    "phase": 1
+  },
+  {
+    "id": "q18",
+    "question": "Which mountain did Hanuman carry to bring the Sanjeevani herb that revived Lakshmana?",
+    "options": ["Mount Meru", "Mount Kailash", "Dronagiri", "Mount Mandara"],
+    "answerIndex": 2,
+    "difficulty": "hard",
+    "topic": "events",
+    "phase": 3
+  },
+  {
+    "id": "q19",
+    "question": "The Setu bridge to Lanka was designed by which two vanara architects?",
+    "options": ["Hanuman and Sugriva", "Nala and Nila", "Angada and Jambavan", "Susena and Tara"],
+    "answerIndex": 1,
+    "difficulty": "hard",
+    "topic": "characters",
+    "phase": 2
+  },
+  {
+    "id": "q20",
+    "question": "Who defected from Ravana's side to join Rama before the war?",
+    "options": ["Indrajit", "Kumbhakarna", "Vibhishana", "Mahodara"],
+    "answerIndex": 2,
+    "difficulty": "medium",
+    "topic": "characters",
+    "phase": 2
+  },
+  {
+    "id": "q21",
+    "question": "Indrajit, the warrior who used illusion magic, was whose son?",
+    "options": ["Ravana", "Kumbhakarna", "Vibhishana", "Khara"],
+    "answerIndex": 0,
+    "difficulty": "medium",
+    "topic": "relationships",
+    "phase": 3
+  },
+  {
+    "id": "q22",
+    "question": "Who killed Indrajit (Meghanada) in the war?",
+    "options": ["Rama", "Hanuman", "Lakshmana", "Sugriva"],
+    "answerIndex": 2,
+    "difficulty": "medium",
+    "topic": "events",
+    "phase": 3
+  },
+  {
+    "id": "q23",
+    "question": "Kumbhakarna was cursed to sleep for how long at a time?",
+    "options": ["One month", "Three months", "Six months", "One year"],
+    "answerIndex": 2,
+    "difficulty": "medium",
+    "topic": "characters",
+    "phase": 3
+  },
+  {
+    "id": "q24",
+    "question": "How many heads did Ravana have?",
+    "options": ["Five", "Seven", "Ten", "Twelve"],
+    "answerIndex": 2,
+    "difficulty": "easy",
+    "topic": "characters",
+    "phase": 3
+  },
+  {
+    "id": "q25",
+    "question": "Which divine weapon did Rama use to finally kill Ravana?",
+    "options": ["Pashupatastra", "Brahmastra", "Vajrastra", "Narayanastra"],
+    "answerIndex": 1,
+    "difficulty": "medium",
+    "topic": "weapons",
+    "phase": 3
+  },
+  {
+    "id": "q26",
+    "question": "The Sundara Kanda is primarily devoted to the deeds of which character?",
+    "options": ["Rama", "Sita", "Hanuman", "Lakshmana"],
+    "answerIndex": 2,
+    "difficulty": "hard",
+    "topic": "characters",
+    "phase": 1
+  },
+  {
+    "id": "q27",
+    "question": "After the war, what was the name of Rama's just and prosperous reign in Ayodhya?",
+    "options": ["Rama Yuga", "Rama Rajya", "Rama Loka", "Rama Samrajya"],
+    "answerIndex": 1,
+    "difficulty": "medium",
+    "topic": "events",
+    "phase": "any"
+  },
+  {
+    "id": "q28",
+    "question": "How many sections (kandas) does the Valmiki Ramayana traditionally contain?",
+    "options": ["Five", "Six", "Seven", "Eight"],
+    "answerIndex": 2,
+    "difficulty": "hard",
+    "topic": "events",
+    "phase": "any"
+  },
+  {
+    "id": "q29",
+    "question": "Lankini, whom Hanuman struck on entering Lanka, was the city's:",
+    "options": ["Queen", "Guardian deity / gatekeeper", "Royal cook", "Court priest"],
+    "answerIndex": 1,
+    "difficulty": "hard",
+    "topic": "characters",
+    "phase": 1
+  },
+  {
+    "id": "q30",
+    "question": "When Hanuman's tail was set on fire in Lanka, what did he do with it?",
+    "options": ["Extinguished it in the ocean", "Set Lanka on fire", "Used it as a torch in a cave", "Wrapped it in cloth"],
+    "answerIndex": 1,
+    "difficulty": "medium",
+    "topic": "events",
+    "phase": 1
+  }
+]

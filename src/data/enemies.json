@@ -1,0 +1,47 @@
+{
+  "rakshasa-patrol": {
+    "name": "Rakshasa Patrol",
+    "maxHp": 22,
+    "attackDmg": 7,
+    "sprite": "rakshasa-placeholder",
+    "allowAttack": true,
+    "allowFlee": true,
+    "introLine": "Halt, vanara! You don't belong in our streets.",
+    "defeatLine": "The patrol falls silent.",
+    "victoryLine": "The patrol overpowers Hanuman."
+  },
+  "rakshasa-sentinel": {
+    "name": "Palace Sentinel",
+    "maxHp": 32,
+    "attackDmg": 10,
+    "sprite": "sentinel-placeholder",
+    "allowAttack": true,
+    "allowFlee": true,
+    "introLine": "Trespasser! By Ravana's order — you fall here.",
+    "defeatLine": "The sentinel collapses with a clatter of armor.",
+    "victoryLine": "The sentinel's mace finds its mark."
+  },
+  "rakshasa-watcher": {
+    "name": "Grove Watcher",
+    "maxHp": 18,
+    "attackDmg": 9,
+    "sprite": "watcher-placeholder",
+    "allowAttack": true,
+    "allowFlee": true,
+    "introLine": "None pass into the Ashoka grove!",
+    "defeatLine": "The watcher slumps among the petals.",
+    "victoryLine": "The watcher's blow brings darkness."
+  },
+  "lankini": {
+    "name": "Lankini, Gatekeeper",
+    "maxHp": 30,
+    "attackDmg": 12,
+    "sprite": "lankini-placeholder",
+    "isBoss": true,
+    "allowAttack": false,
+    "allowFlee": false,
+    "introLine": "None enter Lanka unchallenged. Prove your wisdom, vanara — three trials of knowledge.",
+    "defeatLine": "Hanuman... I yield. There was a prophecy of this day. Pass into Lanka.",
+    "victoryLine": "Lankini's blow sends Hanuman reeling out of the gate."
+  }
+}
