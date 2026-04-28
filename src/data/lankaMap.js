@@ -61,18 +61,27 @@ export function buildLankaMap() {
       { id: 'palace-guard-1', enemyKey: 'rakshasa-sentinel', path: [{ x: 18, y: 8 }, { x: 31, y: 8 }] },
       { id: 'palace-guard-2', enemyKey: 'rakshasa-sentinel', path: [{ x: 18, y: 24 }, { x: 31, y: 24 }] },
       { id: 'grove-patrol', enemyKey: 'rakshasa-watcher', path: [{ x: 38, y: 10 }, { x: 44, y: 10 }, { x: 44, y: 22 }, { x: 38, y: 22 }] },
+      // Tight ring of four watchers around Sita at (col 41, row 16) so the
+      // player must engage at least one to reach her, no matter the approach.
+      { id: 'grove-guard-N', enemyKey: 'rakshasa-watcher', path: [{ x: 38, y: 13 }, { x: 44, y: 13 }] },
+      { id: 'grove-guard-S', enemyKey: 'rakshasa-watcher', path: [{ x: 38, y: 19 }, { x: 44, y: 19 }] },
+      { id: 'grove-guard-W', enemyKey: 'rakshasa-watcher', path: [{ x: 37, y: 14 }, { x: 37, y: 18 }] },
+      { id: 'grove-guard-E', enemyKey: 'rakshasa-watcher', path: [{ x: 45, y: 14 }, { x: 45, y: 18 }] },
     ],
     triggers: [
       {
+        // Lankini is the mandatory gate boss — her trigger zone spans the
+        // full map height across cols 2.5–5.5 so the player cannot route
+        // around her by ducking to a different row.
         id: 'boss-lankini',
         enemyKey: 'lankini',
         sprite: 'lankini-placeholder',
         tileX: 4,
         tileY: 15.5,
         zoneTileX: 2.5,
-        zoneTileY: 14,
+        zoneTileY: 1,
         zoneTileW: 3,
-        zoneTileH: 4,
+        zoneTileH: MAP_HEIGHT - 2,
       },
     ],
   };

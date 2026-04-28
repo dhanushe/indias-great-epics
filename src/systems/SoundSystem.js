@@ -69,6 +69,58 @@ function noise(dur, vol, filterFreq, filterType = 'bandpass') {
 }
 
 let sfxVol = 0.8;
+let musicVol = 0.45;
+let musicInterval = null;
+
+function stopMusic() {
+  if (musicInterval) {
+    clearInterval(musicInterval);
+    musicInterval = null;
+  }
+}
+
+function startMusicLoop(stepFn, intervalMs) {
+  stopMusic();
+  let step = 0;
+  const tick = () => {
+    try { stepFn(step++, musicVol); } catch (_) { /* ignore */ }
+  };
+  tick();
+  musicInterval = setInterval(tick, intervalMs);
+}
+
+// Phase 1 — Lanka: dark, mysterious. Low drone with sparse minor-pentatonic plucks.
+function lankaStep(step, vol) {
+  if (step % 8 === 0) {
+    tone(110, 'sine', 1.8, 0.12 * vol, 0.5);
+    tone(165, 'sine', 1.8, 0.06 * vol, 0.5);
+  }
+  if (step % 4 === 1 || step % 4 === 3) {
+    const pent = [220, 261.6, 293.66, 329.6, 392];
+    const n = pent[Math.floor(Math.random() * pent.length)];
+    tone(n, 'triangle', 0.45, 0.07 * vol, 0.06);
+  }
+}
+
+// Phase 2 — Bridge: hopeful, gentle C-major arpeggio with bass anchor.
+function bridgeStep(step, vol) {
+  const arp = [261.6, 329.6, 392, 523.3, 392, 329.6];
+  const note = arp[step % arp.length];
+  tone(note, 'sine', 0.42, 0.10 * vol, 0.04);
+  if (step % 6 === 0) tone(130.8, 'sine', 1.4, 0.09 * vol, 0.3);
+  if (step % 12 === 9) tone(note * 2, 'sine', 0.28, 0.05 * vol, 0.04);
+}
+
+// Phase 3 — War: pulsing bass + tense accents.
+function warStep(step, vol) {
+  tone(82.4, 'sine', 0.16, 0.20 * vol, 0.01);
+  if (step % 2 === 1) sweep(180, 60, 'sawtooth', 0.16, 0.14 * vol);
+  if (step % 8 === 0) {
+    const tension = [220, 233.08, 261.6, 311.13];
+    tone(tension[(step / 8) % tension.length], 'square', 0.45, 0.10 * vol, 0.02);
+  }
+  if (step % 16 === 4) noise(0.08, 0.16 * vol, 1500, 'highpass');
+}
 
 const SFX = {
   init(vol = 0.8) {
@@ -158,6 +210,14 @@ const SFX = {
   },
 
   warDefeat() { sweep(360, 55, 'sawtooth', 1.0, 0.36 * sfxVol); },
+
+  // Background music — one ambient loop per phase. All use oscillators only,
+  // no external assets. Loops live on a setInterval (outside Phaser's clock)
+  // so they keep playing through quiz overlays / scene pauses.
+  musicLanka() { startMusicLoop(lankaStep, 420); },
+  musicBridge() { startMusicLoop(bridgeStep, 300); },
+  musicWar() { startMusicLoop(warStep, 230); },
+  musicStop() { stopMusic(); },
 };
 
 export default SFX;

@@ -62,7 +62,12 @@ export default class EncounterScene extends Phaser.Scene {
     this.menuButtons = [];
     this.buildMenu();
 
-    this.playerHpVal = PLAYER_MAX_HP;
+    // Carry HP in from the overworld so each fight isn't a full reset.
+    const startHp = (typeof this.config.startingPlayerHp === 'number')
+      ? Math.max(1, Math.min(PLAYER_MAX_HP, this.config.startingPlayerHp))
+      : PLAYER_MAX_HP;
+    this.playerHpVal = startHp;
+    this.playerHp.set(this.playerHpVal);
     this.enemyHpVal = this.enemy.maxHp;
     this.busy = true;
     this.ended = false;
@@ -265,7 +270,12 @@ export default class EncounterScene extends Phaser.Scene {
       const { resolve, parentSceneKey } = this.config;
       this.scene.stop();
       if (parentSceneKey) this.scene.resume(parentSceneKey);
-      if (resolve) resolve({ ...result, npcId: this.config.npcId, enemyKey: this.config.enemyKey });
+      if (resolve) resolve({
+        ...result,
+        npcId: this.config.npcId,
+        enemyKey: this.config.enemyKey,
+        playerHpRemaining: this.playerHpVal,
+      });
     });
   }
 

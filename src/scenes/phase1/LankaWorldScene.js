@@ -18,6 +18,9 @@ import { SaveSystem } from '../../systems/SaveSystem.js';
 import SFX from '../../systems/SoundSystem.js';
 
 const SPOTTED_FREEZE_MS = 350;
+// Mirrors PLAYER_MAX_HP in EncounterScene — Hanuman's HP persists across
+// encounters so each fight chips away rather than fully resetting.
+const HANUMAN_MAX_HP = 50;
 
 export default class LankaWorldScene extends Phaser.Scene {
   constructor() {
@@ -26,6 +29,11 @@ export default class LankaWorldScene extends Phaser.Scene {
 
   create() {
     SaveSystem.setPhase(1);
+
+    SFX.musicLanka();
+    this.events.once('shutdown', () => SFX.musicStop());
+
+    this.hanumanHp = HANUMAN_MAX_HP;
 
     const map = buildLankaMap();
     this.mapData = map;
@@ -137,10 +145,29 @@ export default class LankaWorldScene extends Phaser.Scene {
       backgroundColor: 'rgba(0,0,0,0.45)', padding: { x: 8, y: 4 },
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(1000);
 
+    this.hpBarBg = this.add.rectangle(8, 38, 200, 14, 0x000000)
+      .setOrigin(0, 0).setStrokeStyle(1, 0xffffff).setScrollFactor(0).setDepth(1000);
+    this.hpBarFill = this.add.rectangle(9, 39, 198, 12, 0x6cd06b)
+      .setOrigin(0, 0).setScrollFactor(0).setDepth(1000);
+    this.hpLabel = this.add.text(214, 45, '', {
+      fontFamily: 'sans-serif', fontSize: '12px', color: '#f5e9c8',
+    }).setOrigin(0, 0.5).setScrollFactor(0).setDepth(1000);
+    this.updateHpHud();
+
     this.help = this.add.text(8, GAME_HEIGHT - 22,
       'WASD/arrows: move    ESC: menu    B: practice quiz', {
       fontFamily: 'sans-serif', fontSize: '11px', color: '#9b8a6a',
     }).setScrollFactor(0).setDepth(1000);
+  }
+
+  updateHpHud() {
+    if (!this.hpBarFill) return;
+    const pct = Math.max(0, this.hanumanHp / HANUMAN_MAX_HP);
+    this.hpBarFill.width = 198 * pct;
+    if (pct > 0.5) this.hpBarFill.fillColor = 0x6cd06b;
+    else if (pct > 0.25) this.hpBarFill.fillColor = 0xf5c14e;
+    else this.hpBarFill.fillColor = 0xff5555;
+    this.hpLabel.setText(`Hanuman  ${this.hanumanHp} / ${HANUMAN_MAX_HP}`);
   }
 
   update(time) {
@@ -191,6 +218,7 @@ export default class LankaWorldScene extends Phaser.Scene {
     const result = await EncounterScene.show(this, {
       enemyKey: npc.enemyKey,
       npcId: npc.id,
+      startingPlayerHp: this.hanumanHp,
     });
 
     this.cameras.main.fadeIn(280, 0, 0, 0);
@@ -207,9 +235,11 @@ export default class LankaWorldScene extends Phaser.Scene {
     const result = await EncounterScene.show(this, {
       enemyKey: triggerData.enemyKey,
       npcId: triggerData.id,
+      startingPlayerHp: this.hanumanHp,
     });
 
     this.cameras.main.fadeIn(280, 0, 0, 0);
+    await this.applyEncounterHp(result);
 
     if (result.result === 'win') {
       SaveSystem.markNpcDefeated(triggerData.id);
@@ -230,6 +260,8 @@ export default class LankaWorldScene extends Phaser.Scene {
   }
 
   async afterEncounter(result, npc) {
+    await this.applyEncounterHp(result);
+
     if (result.result === 'win') {
       SaveSystem.markNpcDefeated(npc.id);
       const idx = this.npcs.indexOf(npc);
@@ -243,6 +275,25 @@ export default class LankaWorldScene extends Phaser.Scene {
     } else if (result.result === 'flee') {
       // Bump the player a tile away so they don't immediately re-trigger the cone.
       this.player.x -= 16;
+    }
+  }
+
+  // Apply remaining HP returned by the encounter scene. On 'lose' we reset to
+  // full so the player can keep playing; otherwise the new HP carries forward.
+  async applyEncounterHp(result) {
+    if (result.result === 'lose') {
+      this.hanumanHp = HANUMAN_MAX_HP;
+      this.updateHpHud();
+      await this.showDialogAndWait(
+        'Hanuman retreats to the gate and recovers his strength.',
+        { speaker: 'Narrator', hint: 'click anywhere or press SPACE' }
+      );
+      this.dialog.hide();
+      return;
+    }
+    if (typeof result.playerHpRemaining === 'number') {
+      this.hanumanHp = Math.max(0, Math.min(HANUMAN_MAX_HP, result.playerHpRemaining));
+      this.updateHpHud();
     }
   }
 

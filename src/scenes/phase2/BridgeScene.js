@@ -24,6 +24,9 @@ export default class BridgeScene extends Phaser.Scene {
     SaveSystem.setPhase(2);
     this.cameras.main.fadeIn(420, 0, 0, 0);
 
+    SFX.musicBridge();
+    this.events.once('shutdown', () => SFX.musicStop());
+
     this.drawBackdrop();
     this.drawIslands();
     this.drawBridgeSlots();
@@ -176,7 +179,19 @@ export default class BridgeScene extends Phaser.Scene {
       return;
     }
 
+    this.beginRockPlacement(rock);
+    const idx = this.supply.indexOf(rock);
+    if (idx >= 0) this.supply.splice(idx, 1);
+  }
+
+  // Reserves the next slot synchronously (incrementing rocksPlaced and marking
+  // the slot filled) so a rapid second drop targets slot N+1, not the same
+  // slot N. The actual placement bookkeeping (save / hud / refill / quiz)
+  // still runs after the tween completes via afterRockPlaced.
+  beginRockPlacement(rock) {
     const slot = this.slots[this.rocksPlaced];
+    this.rocksPlaced += 1;
+    slot.filled = true;
     rock.setData('isSupplyRock', false);
     rock.disableInteractive();
 
@@ -185,18 +200,13 @@ export default class BridgeScene extends Phaser.Scene {
       x: slot.x, y: slot.y,
       duration: 280, ease: 'Sine.out',
       onComplete: () => {
-        slot.filled = true;
         this.placedRocks.push(rock);
-        this.afterRockPlaced(rock);
+        this.afterRockPlaced();
       },
     });
-
-    const idx = this.supply.indexOf(rock);
-    if (idx >= 0) this.supply.splice(idx, 1);
   }
 
   afterRockPlaced() {
-    this.rocksPlaced += 1;
     SFX.rockPlace();
     SaveSystem.save({ ...SaveSystem.load(), phase2: { segmentsCompleted: this.rocksPlaced } });
     this.updateHud();
@@ -227,48 +237,24 @@ export default class BridgeScene extends Phaser.Scene {
   async runQuizCheckpoint() {
     const result = await QuizOverlay.show(this, {
       title: 'A Vanara Calls Out a Question!',
-      subtitle: 'Correct = the army places the next 2 rocks for you. Wrong = no help.',
+      subtitle: 'Show your knowledge of the Ramayana to the watching army.',
       filter: { phase: 2 },
     });
 
     if (result && result.correct) {
-      await this.dialog.show('The vanaras cheer and roll two more boulders into the surf!', {
+      await this.dialog.show('The vanaras cheer your wisdom — keep building!', {
         speaker: 'Nala', hint: 'click to continue',
       });
-      this.input.once('pointerdown', () => {
-        this.dialog.hide();
-        this.autoPlaceRocks(2);
-      });
+      this.input.once('pointerdown', () => this.dialog.hide());
     } else if (result) {
       const correctText = result.question
         ? `The answer was "${result.question.options[result.question.answerIndex]}".`
         : '';
-      await this.dialog.show(`The vanaras shake their heads. ${correctText} Keep going.`, {
+      await this.dialog.show(`The vanaras shake their heads. ${correctText} Keep building.`, {
         speaker: 'Nala', hint: 'click to continue',
       });
       this.input.once('pointerdown', () => this.dialog.hide());
     }
-  }
-
-  autoPlaceRocks(count) {
-    let placed = 0;
-    const placeOne = () => {
-      if (placed >= count || this.rocksPlaced >= TOTAL_ROCKS) return;
-      const slot = this.slots[this.rocksPlaced];
-      const rock = this.add.image(SUPPLY_LEFT_X - 80, SUPPLY_Y, 'rock').setDepth(15);
-      this.tweens.add({
-        targets: rock,
-        x: slot.x, y: slot.y,
-        duration: 360, ease: 'Sine.out',
-        onComplete: () => {
-          this.placedRocks.push(rock);
-          this.afterRockPlaced();
-          placed += 1;
-          this.time.delayedCall(220, placeOne);
-        },
-      });
-    };
-    placeOne();
   }
 
   buildHud() {

@@ -32,6 +32,9 @@ export default class WarScene extends Phaser.Scene {
     SaveSystem.setPhase(3);
     this.cameras.main.fadeIn(420, 0, 0, 0);
 
+    SFX.musicWar();
+    this.events.once('shutdown', () => SFX.musicStop());
+
     this.drawBackdrop();
 
     this.physics.world.setBounds(0, 0, GAME_WIDTH, GAME_HEIGHT);
