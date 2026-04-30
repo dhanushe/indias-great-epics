@@ -22,14 +22,11 @@ export const SCENE_KEYS = {
   BOOT: 'BootScene',
   PRELOAD: 'PreloadScene',
   MAIN_MENU: 'MainMenuScene',
-  PROLOGUE: 'PrologueScene',
   LANKA_WORLD: 'LankaWorldScene',
   ENCOUNTER: 'EncounterScene',
   BRIDGE: 'BridgeScene',
   WAR: 'WarScene',
-  BOSS_BATTLE: 'BossBattleScene',
   INTERSTITIAL: 'InterstitialScene',
-  GAME_OVER: 'GameOverScene',
   QUIZ_OVERLAY: 'QuizOverlay',
 };
 

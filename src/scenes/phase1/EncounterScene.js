@@ -193,7 +193,7 @@ export default class EncounterScene extends Phaser.Scene {
     } else if (key === 'quiz') {
       const result = await QuizOverlay.show(this, {
         title: `Vs. ${this.enemy.name}`,
-        subtitle: 'Correct = strong hit + free turn. Wrong = they hit you.',
+        subtitle: 'A correct answer deals big damage and gives you a free turn. Wrong answers let the enemy strike.',
         filter: { phase: 1 },
       });
       if (result.exhausted) {
@@ -206,7 +206,7 @@ export default class EncounterScene extends Phaser.Scene {
         enemyGetsTurn = false;
       } else {
         const correctText = result.question.options[result.question.answerIndex];
-        await this.setStatusAndWait(`Wrong — the answer was "${correctText}".`, 900);
+        await this.setStatusAndWait(`Wrong! The answer was "${correctText}".`, 900);
       }
     } else if (key === 'flee') {
       if (Math.random() < FLEE_SUCCESS_RATE) {
@@ -265,8 +265,10 @@ export default class EncounterScene extends Phaser.Scene {
   }
 
   endBattle(result) {
-    this.cameras.main.fadeOut(300, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => {
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
       const { resolve, parentSceneKey } = this.config;
       this.scene.stop();
       if (parentSceneKey) this.scene.resume(parentSceneKey);
@@ -276,7 +278,12 @@ export default class EncounterScene extends Phaser.Scene {
         enemyKey: this.config.enemyKey,
         playerHpRemaining: this.playerHpVal,
       });
-    });
+    };
+    this.cameras.main.fadeOut(300, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', finish);
+    // Backstop: if the camera event never fires (scene torn down externally),
+    // resolve the awaiter anyway so the parent doesn't hang forever.
+    this.time.delayedCall(500, finish);
   }
 
   flashAndShake(sprite, color) {

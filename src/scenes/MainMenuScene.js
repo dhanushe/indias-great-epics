@@ -36,7 +36,7 @@ export default class MainMenuScene extends Phaser.Scene {
     if (hasSave) {
       const phaseLabel = saveState.currentPhase >= 4
         ? 'Replay (game complete!)'
-        : `Continue — ${this.phaseDisplay(saveState.currentPhase)}`;
+        : `Continue: ${this.phaseDisplay(saveState.currentPhase)}`;
       this.makeButton(GAME_WIDTH / 2, 365, phaseLabel, () => {
         this.continueGame(saveState);
       });

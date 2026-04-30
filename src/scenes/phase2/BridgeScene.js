@@ -65,7 +65,11 @@ export default class BridgeScene extends Phaser.Scene {
       this.tryPlaceRock(obj);
     });
 
-    this.input.keyboard.on('keydown-ESC', () => this.scene.start(SCENE_KEYS.MAIN_MENU));
+    // Guard against ESC stranding the QuizOverlay launched during a checkpoint.
+    this.input.keyboard.on('keydown-ESC', () => {
+      if (this.scene.isActive(SCENE_KEYS.QUIZ_OVERLAY)) return;
+      this.scene.start(SCENE_KEYS.MAIN_MENU);
+    });
 
     this.showIntroDialog();
   }
@@ -186,14 +190,20 @@ export default class BridgeScene extends Phaser.Scene {
 
   // Reserves the next slot synchronously (incrementing rocksPlaced and marking
   // the slot filled) so a rapid second drop targets slot N+1, not the same
-  // slot N. The actual placement bookkeeping (save / hud / refill / quiz)
-  // still runs after the tween completes via afterRockPlaced.
+  // slot N. Save + HUD update also run synchronously so an ESC mid-tween
+  // doesn't leave the in-memory rocksPlaced out of sync with disk. The tween
+  // onComplete only handles refill, quiz checkpoint, and phase completion.
   beginRockPlacement(rock) {
     const slot = this.slots[this.rocksPlaced];
     this.rocksPlaced += 1;
     slot.filled = true;
     rock.setData('isSupplyRock', false);
     rock.disableInteractive();
+
+    SFX.rockPlace();
+    SaveSystem.save({ ...SaveSystem.load(), phase2: { segmentsCompleted: this.rocksPlaced } });
+    this.updateHud();
+    this.cameras.main.shake(80, 0.0025);
 
     this.tweens.add({
       targets: rock,
@@ -207,12 +217,6 @@ export default class BridgeScene extends Phaser.Scene {
   }
 
   afterRockPlaced() {
-    SFX.rockPlace();
-    SaveSystem.save({ ...SaveSystem.load(), phase2: { segmentsCompleted: this.rocksPlaced } });
-    this.updateHud();
-
-    this.cameras.main.shake(80, 0.0025);
-
     if (this.rocksPlaced >= TOTAL_ROCKS) {
       this.completePhase();
       return;
@@ -242,7 +246,7 @@ export default class BridgeScene extends Phaser.Scene {
     });
 
     if (result && result.correct) {
-      await this.dialog.show('The vanaras cheer your wisdom — keep building!', {
+      await this.dialog.show('The vanaras cheer! Keep building.', {
         speaker: 'Nala', hint: 'click to continue',
       });
       this.input.once('pointerdown', () => this.dialog.hide());
@@ -272,9 +276,12 @@ export default class BridgeScene extends Phaser.Scene {
     this.hudText.setText(`Rocks placed:  ${this.rocksPlaced}  /  ${TOTAL_ROCKS}`);
   }
 
-  showIntroDialog() {
-    this.dialog.show(
-      'Nala: Drag the rocks onto the ocean — the bridge must reach Lanka. Every few stones, a vanara will test your knowledge of the Ramayana.',
+  async showIntroDialog() {
+    // Await the typewriter completing before binding the dismiss listener;
+    // otherwise the very first click (e.g. grabbing a rock) hides the intro
+    // mid-sentence.
+    await this.dialog.show(
+      'Nala: Drag the rocks onto the ocean. The bridge has to reach Lanka. Every few stones, a vanara will quiz you on the Ramayana.',
       { speaker: 'Nala (Vanara Architect)', hint: 'click to begin' }
     );
     this.input.once('pointerdown', () => this.dialog.hide());
@@ -289,7 +296,7 @@ export default class BridgeScene extends Phaser.Scene {
     this.supply = [];
 
     await this.dialog.show(
-      'The bridge is complete! The vanara army surges across the Setu toward Lanka — the war begins.',
+      'The bridge is complete! The vanara army surges across the Setu toward Lanka. The war begins.',
       { speaker: 'Narrator', charsPerSec: 36 }
     );
     this.input.once('pointerdown', () => {
@@ -299,10 +306,10 @@ export default class BridgeScene extends Phaser.Scene {
       this.cameras.main.once('camerafadeoutcomplete', () => {
         this.scene.start(SCENE_KEYS.INTERSTITIAL, {
           completedTitle: 'Stage 2 Complete',
-          completedSubtitle: 'The Setu bridge spans the ocean. The vanara army roars across the stones — and Lanka comes into view.',
+          completedSubtitle: 'The Setu bridge spans the ocean. The vanara army roars across the stones, and Lanka comes into view.',
           nextLabel: 'NEXT STAGE',
-          nextTitle: 'Phase 3 — The War for Lanka',
-          nextSubtitle: 'Asuras swarm the battlefield. Ravana stands with his ten heads. Rama auto-fires arrows; you move and answer.',
+          nextTitle: 'Phase 3: The War for Lanka',
+          nextSubtitle: 'Asuras swarm the battlefield. Ravana stands with his ten heads. Rama auto-fires arrows. You just move around and answer questions.',
           buttonLabel: 'Begin Stage 3 →',
           nextSceneKey: SCENE_KEYS.WAR,
         });

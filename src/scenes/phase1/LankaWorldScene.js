@@ -96,7 +96,13 @@ export default class LankaWorldScene extends Phaser.Scene {
       left: Phaser.Input.Keyboard.KeyCodes.A,
       right: Phaser.Input.Keyboard.KeyCodes.D,
     });
-    this.input.keyboard.on('keydown-ESC', () => this.scene.start(SCENE_KEYS.MAIN_MENU));
+    // Guard against ESC stranding launched overlays (EncounterScene, QuizOverlay)
+    // — those would keep running with stale resolve callbacks if the parent
+    // restarts mid-flight.
+    this.input.keyboard.on('keydown-ESC', () => {
+      if (this.encounterActive) return;
+      this.scene.start(SCENE_KEYS.MAIN_MENU);
+    });
     this.input.keyboard.on('keydown-B', () => this.debugQuiz());
 
     this.cameras.main.setBounds(0, 0, worldW, worldH);
@@ -140,7 +146,7 @@ export default class LankaWorldScene extends Phaser.Scene {
   }
 
   buildHud() {
-    this.banner = this.add.text(GAME_WIDTH / 2, 12, 'Lanka — sneak past the guards, find Sita', {
+    this.banner = this.add.text(GAME_WIDTH / 2, 12, 'Lanka: sneak past the guards and find Sita', {
       fontFamily: 'serif', fontSize: '14px', color: '#f5e9c8',
       backgroundColor: 'rgba(0,0,0,0.45)', padding: { x: 8, y: 4 },
     }).setOrigin(0.5, 0).setScrollFactor(0).setDepth(1000);
@@ -273,8 +279,13 @@ export default class LankaWorldScene extends Phaser.Scene {
         this.mapData.spawn.tileY * TILE_SIZE,
       );
     } else if (result.result === 'flee') {
-      // Bump the player a tile away so they don't immediately re-trigger the cone.
-      this.player.x -= 16;
+      // Nudge the player away from the npc on both axes so the vision cone
+      // doesn't immediately re-trigger no matter which side they fled from.
+      const dx = this.player.x - npc.x;
+      const dy = this.player.y - npc.y;
+      const mag = Math.hypot(dx, dy) || 1;
+      this.player.x += (dx / mag) * 24;
+      this.player.y += (dy / mag) * 24;
     }
   }
 
@@ -303,7 +314,7 @@ export default class LankaWorldScene extends Phaser.Scene {
     this.player.body.setVelocity(0, 0);
 
     const result = await QuizOverlay.show(this, {
-      title: 'Practice — Wild Question!',
+      title: 'Practice: Wild Question!',
       subtitle: 'Press B anytime to test the quiz system.',
     });
 
@@ -352,7 +363,7 @@ export default class LankaWorldScene extends Phaser.Scene {
     SFX.reachSita();
 
     await this.showDialogAndWait(
-      'Devi Sita! Lord Rama sent me. Take this ring as proof — and have hope. The vanara army marches for Lanka. Now I must return and lead them across the sea.',
+      'Devi Sita! Lord Rama sent me. Take this ring as proof, and hold onto hope. The vanara army marches for Lanka. I have to return and lead them across the sea.',
       { speaker: 'Hanuman', charsPerSec: 38, hint: 'click anywhere or press SPACE' }
     );
     this.dialog.hide();
@@ -362,9 +373,9 @@ export default class LankaWorldScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.start(SCENE_KEYS.INTERSTITIAL, {
         completedTitle: 'Stage 1 Complete',
-        completedSubtitle: 'Hanuman has found Sita in the Ashoka grove and burned Lanka to ash. Now Rama must reach the island to free her.',
+        completedSubtitle: 'Hanuman found Sita in the Ashoka grove and set Lanka on fire. Now Rama has to reach the island to free her.',
         nextLabel: 'NEXT STAGE',
-        nextTitle: 'Phase 2 — The Setu Bridge',
+        nextTitle: 'Phase 2: The Setu Bridge',
         nextSubtitle: 'Help Nala and the vanara army drag rocks across the ocean to build a bridge to Lanka.',
         buttonLabel: 'Begin Stage 2 →',
         nextSceneKey: SCENE_KEYS.BRIDGE,
@@ -373,7 +384,7 @@ export default class LankaWorldScene extends Phaser.Scene {
   }
 
   markSitaFound() {
-    this.banner.setText('Sita found — return to Rama and build the bridge!');
+    this.banner.setText('Sita found! Return to Rama and build the bridge.');
     this.banner.setColor('#f5c14e');
   }
 }

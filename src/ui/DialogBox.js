@@ -57,8 +57,12 @@ export default class DialogBox extends Phaser.GameObjects.Container {
     this.busy = true;
 
     if (this.timer) this.timer.remove();
+    // Resolve any pending Promise before starting a new one — otherwise a
+    // caller awaiting the previous show() would hang forever.
+    this._resolvePending();
 
     return new Promise((resolve) => {
+      this.pendingResolve = resolve;
       this.timer = this.scene.time.addEvent({
         delay: 1000 / charsPerSec,
         loop: true,
@@ -70,7 +74,7 @@ export default class DialogBox extends Phaser.GameObjects.Container {
             this.timer.remove();
             this.timer = null;
             this.busy = false;
-            resolve();
+            this._resolvePending();
           }
         },
       });
@@ -84,6 +88,7 @@ export default class DialogBox extends Phaser.GameObjects.Container {
       this.charIndex = this.fullText.length;
       this.text.setText(this.fullText);
       this.busy = false;
+      this._resolvePending();
       return 'completed';
     }
     this.hide();
@@ -96,6 +101,15 @@ export default class DialogBox extends Phaser.GameObjects.Container {
       this.timer = null;
     }
     this.busy = false;
+    this._resolvePending();
     this.setVisible(false);
+  }
+
+  _resolvePending() {
+    if (this.pendingResolve) {
+      const r = this.pendingResolve;
+      this.pendingResolve = null;
+      r();
+    }
   }
 }

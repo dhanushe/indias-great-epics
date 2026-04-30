@@ -127,7 +127,7 @@
   },
   {
     "id": "q15",
-    "question": "Sugriva's elder brother, whom Rama killed, was named:",
+    "question": "Who was the elder brother of Sugriva that Rama killed?",
     "options": ["Vali", "Hanuman", "Angada", "Jambavan"],
     "answerIndex": 0,
     "difficulty": "medium",
@@ -253,7 +253,7 @@
   },
   {
     "id": "q29",
-    "question": "Lankini, whom Hanuman struck on entering Lanka, was the city's:",
+    "question": "What was Lankini's role in Lanka, the one Hanuman struck on his way in?",
     "options": ["Queen", "Guardian deity / gatekeeper", "Royal cook", "Court priest"],
     "answerIndex": 1,
     "difficulty": "hard",

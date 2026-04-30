@@ -64,7 +64,11 @@ export default class WarScene extends Phaser.Scene {
       left: Phaser.Input.Keyboard.KeyCodes.A,
       right: Phaser.Input.Keyboard.KeyCodes.D,
     });
-    this.input.keyboard.on('keydown-ESC', () => this.scene.start(SCENE_KEYS.MAIN_MENU));
+    // Guard against ESC stranding the QuizOverlay launched during a head-cut.
+    this.input.keyboard.on('keydown-ESC', () => {
+      if (this.quizActive || this.scene.isActive(SCENE_KEYS.QUIZ_OVERLAY)) return;
+      this.scene.start(SCENE_KEYS.MAIN_MENU);
+    });
     this.input.keyboard.on('keydown-R', () => {
       if (this.gameOver) this.scene.restart();
     });
@@ -138,7 +142,7 @@ export default class WarScene extends Phaser.Scene {
   showIntroDialog() {
     this.physics.pause();
     this.dialog.show(
-      'Lakshmana: Brother — Ravana\'s ten heads grow back when cut. Knowledge alone, the Brahmastra of the mind, can keep them down.',
+      'Lakshmana: Brother, Ravana\'s ten heads grow back when cut. Only correct answers can keep them down for good.',
       { speaker: 'Lakshmana', hint: 'click or press SPACE to charge!' }
     );
 
@@ -187,6 +191,9 @@ export default class WarScene extends Phaser.Scene {
 
     this.asuras.children.iterate((asura) => {
       if (!asura || !asura.active) return;
+      // Respect knockback: skip the chase rewrite while the asura is stunned.
+      const stunUntil = asura.getData('stunUntil') || 0;
+      if (time < stunUntil) return;
       const dx = this.player.x - asura.x;
       const dy = this.player.y - asura.y;
       const dist = Math.hypot(dx, dy);
@@ -272,21 +279,29 @@ export default class WarScene extends Phaser.Scene {
   }
 
   // Manual AABB check called every update — bypasses static-body overlap quirks.
+  // Collects hits first, then destroys after iteration so we don't mutate the
+  // group while iterating (Phaser 3.80 Group.iterate skips entries on splice).
   checkArrowHitsRavana() {
     if (!this.ravana || !this.ravana.isVulnerable() || this.quizActive) return;
     const rx = this.ravana.sprite.x;
     const ry = this.ravana.sprite.y;
-    // Hitbox matches the original static body (72×80 with offset 4,8 → centred at sprite origin).
-    const hw = 40; // half-width tolerance
-    const hh = 44; // half-height tolerance
+    const hw = 40;
+    const hh = 44;
+    const hits = [];
     this.arrows.children.iterate((arrow) => {
       if (!arrow || !arrow.active) return;
       if (Math.abs(arrow.x - rx) < hw && Math.abs(arrow.y - ry) < hh) {
-        arrow.destroy();
-        SFX.arrowHit();
-        this.ravana.takeDamage(ARROW_DAMAGE_RAVANA, (cutHead) => this.onHeadCut(cutHead));
+        hits.push(arrow);
       }
     });
+    for (const arrow of hits) {
+      arrow.destroy();
+      SFX.arrowHit();
+      this.ravana.takeDamage(ARROW_DAMAGE_RAVANA, (cutHead) => this.onHeadCut(cutHead));
+      // Once the quiz overlay is up, stop applying further damage this tick —
+      // the scene is about to pause and we don't want extra cuts queued.
+      if (this.quizActive) break;
+    }
   }
 
   spawnHerb() {
@@ -338,7 +353,7 @@ export default class WarScene extends Phaser.Scene {
     const headsLeft = this.ravana.remainingCount();
     const result = await QuizOverlay.show(this, {
       title: `A wild ${headsLeft === 1 ? 'final ' : ''}head of Ravana falls!`,
-      subtitle: 'Correct = the head stays severed. Wrong = it regrows in 8 seconds.',
+      subtitle: 'Answer correctly to keep the head down. A wrong answer lets it grow back in 8 seconds.',
       filter: { phase: 3 },
     });
 
@@ -357,7 +372,9 @@ export default class WarScene extends Phaser.Scene {
     this.invulnUntil = this.time.now + PLAYER_INVULN_MS;
     this.playerHp = Math.max(0, this.playerHp - ASURA_DAMAGE);
 
+    // Set a stun window so the per-frame chase rewrite respects the knockback.
     asura.body.setVelocity((asura.x - this.player.x) * 4, (asura.y - this.player.y) * 4);
+    asura.setData('stunUntil', this.time.now + 250);
     SFX.playerHit();
     this.player.setTintFill(0xff5555);
     this.cameras.main.shake(80, 0.004);
@@ -380,10 +397,10 @@ export default class WarScene extends Phaser.Scene {
     this.cameras.main.once('camerafadeoutcomplete', () => {
       this.scene.start(SCENE_KEYS.INTERSTITIAL, {
         completedTitle: 'Ravana Falls',
-        completedSubtitle: 'All ten heads of Ravana lie still. Sita is rescued; Lakshmana lives; the war is won.',
+        completedSubtitle: 'All ten heads of Ravana lie still. Sita is rescued, Lakshmana lives, and the war is won.',
         nextLabel: 'EPILOGUE',
         nextTitle: 'Rama Rajya',
-        nextSubtitle: 'Rama returns to Ayodhya in triumph. The age of his just reign begins — the people light lamps to celebrate.',
+        nextSubtitle: 'Rama returns to Ayodhya in triumph. The age of his just reign begins, and the people light lamps to celebrate.',
         buttonLabel: 'Return to Menu',
         nextSceneKey: SCENE_KEYS.MAIN_MENU,
       });
@@ -394,6 +411,7 @@ export default class WarScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.gameOver = true;
     this.physics.pause();
+    SFX.musicStop();
     SFX.warDefeat();
     this.cameras.main.shake(280, 0.012);
 

@@ -73,7 +73,21 @@ export default class NPC extends Phaser.Physics.Arcade.Sprite {
     const facingAngle = Math.atan2(this.facing.y, this.facing.x);
     const toTarget = Math.atan2(dy, dx);
     const diff = Math.abs(Phaser.Math.Angle.Wrap(toTarget - facingAngle));
-    return diff < this.visionAngle / 2;
+    if (diff >= this.visionAngle / 2) return false;
+
+    // Line-of-sight check: walk along the segment from npc to target and bail
+    // if any blocking tile (wall, tree, ocean) sits between us. Without this,
+    // a guard can spot the player through a wall / through trees in the grove.
+    const layer = this.scene.tileLayer;
+    if (layer) {
+      const steps = Math.max(2, Math.ceil(dist / 16));
+      for (let i = 1; i < steps; i += 1) {
+        const t = i / steps;
+        const tile = layer.getTileAtWorldXY(this.x + dx * t, this.y + dy * t);
+        if (tile && tile.collides) return false;
+      }
+    }
+    return true;
   }
 
   drawCone() {

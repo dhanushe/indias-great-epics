@@ -126,7 +126,10 @@ export default class Ravana {
 
   updateHpBar() {
     const pct = this.currentHeadHp / this.maxHeadHp;
-    this.scene.tweens.add({
+    // Kill any in-flight tween before queuing a new one — rapid hits would
+    // otherwise stack tweens on the same target/property and visibly stutter.
+    if (this.hpBarTween) this.hpBarTween.stop();
+    this.hpBarTween = this.scene.tweens.add({
       targets: this.hpBarFill,
       width: 178 * pct,
       duration: 180,

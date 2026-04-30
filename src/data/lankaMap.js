@@ -58,9 +58,15 @@ export function buildLankaMap() {
     npcs: [
       { id: 'city-guard-1', enemyKey: 'rakshasa-patrol', path: [{ x: 5, y: 5 }, { x: 13, y: 5 }, { x: 13, y: 25 }, { x: 5, y: 25 }] },
       { id: 'city-guard-2', enemyKey: 'rakshasa-patrol', path: [{ x: 8, y: 20 }, { x: 8, y: 10 }] },
-      { id: 'palace-guard-1', enemyKey: 'rakshasa-sentinel', path: [{ x: 18, y: 8 }, { x: 31, y: 8 }] },
+      // palace-guard-1 patrols north of the palace walls (cobblestone row 5).
+      // The previous path at row 8 ran straight through WALL_PALACE at col 22/30
+      // and wedged the NPC against the wall.
+      { id: 'palace-guard-1', enemyKey: 'rakshasa-sentinel', path: [{ x: 18, y: 5 }, { x: 31, y: 5 }] },
       { id: 'palace-guard-2', enemyKey: 'rakshasa-sentinel', path: [{ x: 18, y: 24 }, { x: 31, y: 24 }] },
-      { id: 'grove-patrol', enemyKey: 'rakshasa-watcher', path: [{ x: 38, y: 10 }, { x: 44, y: 10 }, { x: 44, y: 22 }, { x: 38, y: 22 }] },
+      // grove-patrol now runs along the top of the grove (row 5, cols 36–44),
+      // which is clear of every TREE_ASHOKA. The previous rectangle path
+      // crossed four trees and wedged the NPC.
+      { id: 'grove-patrol', enemyKey: 'rakshasa-watcher', path: [{ x: 36, y: 5 }, { x: 44, y: 5 }] },
       // Tight ring of four watchers around Sita at (col 41, row 16) so the
       // player must engage at least one to reach her, no matter the approach.
       { id: 'grove-guard-N', enemyKey: 'rakshasa-watcher', path: [{ x: 38, y: 13 }, { x: 44, y: 13 }] },

@@ -17,7 +17,7 @@
     "sprite": "sentinel-placeholder",
     "allowAttack": true,
     "allowFlee": true,
-    "introLine": "Trespasser! By Ravana's order — you fall here.",
+    "introLine": "Trespasser! By Ravana's order, you fall here.",
     "defeatLine": "The sentinel collapses with a clatter of armor.",
     "victoryLine": "The sentinel's mace finds its mark."
   },
@@ -40,7 +40,7 @@
     "isBoss": true,
     "allowAttack": false,
     "allowFlee": false,
-    "introLine": "None enter Lanka unchallenged. Prove your wisdom, vanara — three trials of knowledge.",
+    "introLine": "None enter Lanka unchallenged. Prove your wisdom, vanara. Three trials of knowledge.",
     "defeatLine": "Hanuman... I yield. There was a prophecy of this day. Pass into Lanka.",
     "victoryLine": "Lankini's blow sends Hanuman reeling out of the gate."
   }

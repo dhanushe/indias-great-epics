@@ -61,7 +61,19 @@ export default class QuizOverlay extends Phaser.Scene {
       this.add.text(cx, cy, 'No questions available.', {
         fontFamily: 'serif', fontSize: '20px', color: '#f5e9c8',
       }).setOrigin(0.5);
-      this.input.keyboard.once('keydown', () => this.resolveAndExit({ correct: true, exhausted: true }));
+      this.add.text(cx, cy + 36, 'Click anywhere or press any key to continue.', {
+        fontFamily: 'sans-serif', fontSize: '12px', color: '#7a6f5a',
+      }).setOrigin(0.5);
+      // Allow either keyboard or pointer to dismiss (touch / mouse-only users
+      // were stuck on this branch otherwise).
+      let dismissed = false;
+      const dismiss = () => {
+        if (dismissed) return;
+        dismissed = true;
+        this.resolveAndExit({ correct: true, exhausted: true });
+      };
+      this.input.keyboard.once('keydown', dismiss);
+      this.input.once('pointerdown', dismiss);
       return;
     }
     this.question = question;

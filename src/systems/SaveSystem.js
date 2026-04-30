@@ -56,7 +56,11 @@ export const SaveSystem = {
 
   markQuizSeen(id, wasCorrect) {
     const state = this.load();
-    if (!state.quiz.seenIds.includes(id)) state.quiz.seenIds.push(id);
+    // Only count first-time answers — repeat encounters of the same question
+    // (which happens once the unseen pool is exhausted) shouldn't inflate the
+    // tallies.
+    if (state.quiz.seenIds.includes(id)) return;
+    state.quiz.seenIds.push(id);
     if (wasCorrect) state.quiz.correctCount += 1;
     else state.quiz.wrongCount += 1;
     this.save(state);
